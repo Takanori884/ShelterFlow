@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShelterFlow｜運営本部｜避難所の状況</title>
+  <link rel="stylesheet" href="css/dashboard.css?v=20261012c">
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="logo-link"><img src="img/ShelterFlow_logo.png" alt="トップ画面へ" class="logo"></a>
+    <h1>運営本部｜避難所の状況</h1>
+    <div class="topbar-right">
+      <span id="updated" class="updated"></span>
+      <button id="refresh" class="btn" type="button" hidden>更新</button>
+    </div>
+  </header>
+
+  <!-- 合言葉の入力 -->
+  <main id="login" class="login" hidden>
+    <form id="login-form">
+      <label for="pin">合言葉を入力してください</label>
+      <input id="pin" type="password" autocomplete="off" inputmode="text">
+      <button class="btn primary" type="submit">開く</button>
+      <p id="login-msg" class="msg" role="alert"></p>
+    </form>
+  </main>
+
+  <!-- 本体 -->
+  <main id="app" hidden>
+    <p id="banner" class="banner" role="alert" hidden></p>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" data-tab="overview" role="tab" type="button">概要</button>
+      <button class="tab" data-tab="list" role="tab" type="button">一覧</button>
+      <button class="tab" data-tab="food" role="tab" type="button">配給</button>
+      <button class="tab" data-tab="stock" role="tab" type="button">在庫</button>
+    </nav>
+    <div id="alerts" class="alerts" hidden></div>
+
+    <section id="tab-overview">
+      <div class="cards">
+        <div class="card card-total">
+          <div class="card-label">入所者数<span class="card-note">在所＋外出中</span></div>
+          <div id="count-stay" class="card-num">-</div>
+        </div>
+        <div class="card card-in state-in">
+          <div class="card-label">在所</div>
+          <div id="count-in" class="card-num">-</div>
+        </div>
+        <div class="card card-out state-out">
+          <div class="card-label">外出中</div>
+          <div id="count-out" class="card-num">-</div>
+        </div>
+        <div class="card card-left state-left">
+          <div class="card-label">退所済み</div>
+          <div id="count-left" class="card-num">-</div>
+        </div>
+      </div>
+
+      <h2>直近の動き（20件）</h2>
+      <ul id="recent" class="recent"></ul>
+    </section>
+
+    <section id="tab-food" hidden>
+      <div class="food-totals">
+        <div class="tile"><span class="tile-label">今日の配給　飲料水</span><span id="total-water" class="tile-num">-</span><span class="tile-unit">本</span></div>
+        <div class="tile"><span class="tile-label">食事</span><span id="total-meal" class="tile-num">-</span><span class="tile-unit">食</span></div>
+        <div class="tile"><span class="tile-label">軽食</span><span id="total-snack" class="tile-num">-</span><span class="tile-unit">個</span></div>
+      </div>
+
+      <div id="food-items" class="filters food-items"></div>
+      <h2 id="dist-title">今日の受け取り</h2>
+      <div id="food-dist" class="meal-dist"></div>
+
+      <h2 id="waiting-title">まだ受け取っていない人</h2>
+      <div class="table-wrap">
+        <table id="waiting">
+          <thead><tr><th>氏名</th><th>状態</th><th>最後の記録</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-stock" hidden>
+      <p id="stock-error" class="alert-note" hidden>在庫を読み込めません。StockLog シートの見出しを確認してください。</p>
+      <div id="stock-cards" class="stock-cards"></div>
+      <div class="stock-actions">
+        <button class="btn primary" type="button" data-stock-type="in">＋ 入荷</button>
+        <button class="btn primary" type="button" data-stock-type="count">棚卸（数え直し）</button>
+        <button class="btn primary" type="button" data-stock-type="out">－ 出庫・廃棄</button>
+      </div>
+      <h2>入力の履歴（新しい順・10件）</h2>
+      <div class="table-wrap">
+        <table id="stock-history">
+          <thead><tr><th>時刻</th><th>品目</th><th>種類</th><th>数量</th><th>メモ</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-list" hidden>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="氏名・識別番号で検索" autocomplete="off">
+        <div id="filters" class="filters"></div>
+      </div>
+      <div class="table-wrap">
+        <table id="people">
+          <thead>
+            <tr>
+              <th data-key="id" class="col-id">識別番号</th>
+              <th data-key="name">氏名</th>
+              <th data-key="state">状態</th>
+              <th data-key="water">今日の水</th>
+              <th data-key="meal">今日の食事</th>
+              <th data-key="ts">最後の記録</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="list-count" class="list-count"></p>
+    </section>
+  </main>
+
+  <!-- 在庫の入力 -->
+  <div id="stock-modal" class="modal" hidden>
+    <form id="stock-form" class="modal-box">
+      <h3 id="sm-title">入荷</h3>
+      <div id="sm-rows" class="sm-rows"></div>
+      <div class="sm-quick">
+        <button type="button" class="btn" data-add="10">+10</button>
+        <button type="button" class="btn" data-add="50">+50</button>
+        <button type="button" class="btn" data-add="100">+100</button>
+        <button type="button" class="btn" data-add="0">クリア</button>
+      </div>
+      <label class="sm-label" for="sm-note">メモ（任意）</label>
+      <input id="sm-note" type="text" maxlength="60" autocomplete="off" placeholder="例：自治体の配送、破損">
+      <p id="sm-msg" class="msg" role="alert"></p>
+      <div class="sm-buttons">
+        <button type="button" id="sm-cancel" class="btn">やめる</button>
+        <button type="submit" id="sm-ok" class="btn primary">記録する</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 1人の、今日の受け取りの内訳 -->
+  <div id="person-modal" class="modal" hidden>
+    <div class="modal-box person-box">
+      <div id="pm-head" class="pm-head"></div>
+      <div id="pm-totals" class="pm-totals"></div>
+      <div class="table-wrap pm-wrap">
+        <table id="pm-table">
+          <thead><tr><th>時刻</th><th>飲料水</th><th>食事</th><th>軽食</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="pm-msg" class="msg" role="alert"></p>
+      <div class="sm-buttons"><button type="button" id="pm-close" class="btn primary">閉じる</button></div>
+    </div>
+  </div>
+
+  <script src="js/common.js?v=20261012c"></script>
+  <script src="js/dashboard.js?v=20261012c"></script>
+</body>
+</html>

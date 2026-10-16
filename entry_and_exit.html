@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ShelterFlow｜避難所を出入りする</title>
+  <link rel="stylesheet" href="css/style.css?v=20261012b">
+</head>
+<body class="screen entry-and-exit">
+  <header class="sub-header">
+    <a href="index.html" class="back-button">メニューへ</a>
+    <span class="page-label">避難所を出入りする</span>
+  </header>
+
+  <main class="scan-layout">
+    <section class="left-panel">
+      <div class="camera-prompt">QRコードをカメラにかざしてください</div>
+      <video id="video" class="camera-video" autoplay playsinline muted></video>
+    </section>
+
+    <section class="right-panel">
+      <div id="person-name" class="person-name"></div>
+      <div id="person-state" class="person-state"></div>
+      <img id="person-photo" class="person-photo" alt="">
+
+      <div id="action-buttons" class="entry-actions" hidden>
+        <button id="out-btn" class="entry-btn btn-out" type="button" data-action="out">
+          <span class="entry-label">外出</span>
+          <span class="entry-desc">一時的に<br>出かける</span>
+        </button>
+        <button id="return-btn" class="entry-btn btn-return" type="button" data-action="return">
+          <span class="entry-label">帰所</span>
+          <span class="entry-desc">戻ってきた</span>
+        </button>
+        <button id="third-btn" class="entry-btn is-third" type="button">
+          <span class="entry-label"></span>
+          <span class="entry-desc"></span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <audio id="beep-sound" preload="auto"></audio>
+  <script src="js/jsQR.js?v=20261012b"></script>
+  <script src="js/common.js?v=20261012b"></script>
+  <script src="js/entry_and_exit.js?v=20261012b"></script>
+</body>
+</html>

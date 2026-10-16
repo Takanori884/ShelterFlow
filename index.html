@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ShelterFlow｜避難所の受付メニュー</title>
+  <link rel="stylesheet" href="css/style.css?v=20261012b">
+</head>
+<body class="top">
+  <audio id="nav-beep" src="sound/beep0.mp3" preload="auto"></audio>
+
+  <a href="dashboard.html">
+    <img src="img/ShelterFlow_logo.png" alt="ダッシュボードへ" class="tool-logo">
+  </a>
+  <a href="settings.html">
+    <img src="img/settings.png" alt="設定" class="settings-icon">
+  </a>
+  <h1 class="menu-title">避難所の受付メニュー<span class="menu-subtitle">ご用件を選んでください</span></h1>
+  <div class="button-group">
+    <a href="entry_and_exit.html" class="menu-button menu-button-color1">
+      <img src="img/counter.png" alt="入退所" class="button-illustration">
+      <span class="button-name">避難所を出入りする</span>
+    </a>
+    <a href="food_and_beverages.html" class="menu-button menu-button-color2">
+      <img src="img/food.png" alt="食事物資" class="button-illustration">
+      <span class="button-name">飲み物・食べ物を受け取る</span>
+    </a>
+  </div>
+  <img src="img/HIT_logo.png" alt="ロゴ" class="HIT_logo">
+
+  <script src="js/common.js?v=20261012b"></script>
+  <script>
+    (() => {
+      const NAV_DELAY_MS = 250;   // 音（約0.15秒）を鳴らしてから画面を移動するまでの時間
+      const navBeep = document.getElementById('nav-beep');
+      let navigating = false;
+
+      function onNav(e) {
+        e.preventDefault();
+        if (navigating) return;
+        navigating = true;
+        navBeep.currentTime = 0;
+        navBeep.play().catch(() => {});
+        const target = e.currentTarget.getAttribute('href');
+        setTimeout(() => { window.location.href = target; }, NAV_DELAY_MS);
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        navBeep.load();
+        document.querySelectorAll('.menu-button').forEach(btn => btn.addEventListener('pointerup', onNav));
+      });
+      // 戻るボタンで復帰したときに再度押せるようにする
+      window.addEventListener('pageshow', () => { navigating = false; });
+    })();
+  </script>
+</body>
+</html>

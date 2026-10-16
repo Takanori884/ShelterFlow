@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ShelterFlow｜飲み物・食べ物を受け取る</title>
+  <link rel="stylesheet" href="css/style.css?v=20261012b">
+</head>
+<body class="screen food-and-beverages">
+  <header class="sub-header">
+    <a href="index.html" class="back-button">メニューへ</a>
+    <span class="page-label">飲み物・食べ物を受け取る</span>
+  </header>
+
+  <main class="scan-layout">
+    <section class="left-panel">
+      <div class="camera-prompt">QRコードをカメラにかざしてください</div>
+      <video id="video" class="camera-video" autoplay playsinline muted></video>
+    </section>
+
+    <section class="right-panel">
+      <div id="person-name" class="person-name"></div>
+      <div id="person-state" class="person-state"></div>
+      <img id="person-photo" class="person-photo" alt="">
+
+      <div id="action-buttons" class="food-body" hidden>
+        <div class="food-rows">
+          <div class="food-row" data-item="water">
+            <button class="item-btn water" type="button"><span class="item-label">飲料水</span><span class="item-note"></span></button>
+            <div class="qty"></div>
+          </div>
+          <div class="food-row" data-item="snack">
+            <button class="item-btn snack" type="button"><span class="item-label">軽食</span><span class="item-note"></span></button>
+            <div class="qty"></div>
+          </div>
+          <div class="food-row" data-item="meal">
+            <button class="item-btn meal" type="button"><span class="item-label">食事</span><span class="item-note"></span></button>
+            <div class="qty"></div>
+          </div>
+        </div>
+        <div id="confirm-panel" class="confirm-panel">
+          <button id="confirm-submit" class="confirm-button primary" type="button">確 定</button>
+          <button id="confirm-cancel" class="confirm-button" type="button">キャンセル</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="beep-sound" preload="auto"></audio>
+  <script src="js/jsQR.js?v=20261012b"></script>
+  <script src="js/common.js?v=20261012b"></script>
+  <script src="js/food_and_beverages.js?v=20261012b"></script>
+</body>
+</html>

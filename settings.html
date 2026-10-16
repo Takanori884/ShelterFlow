@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ShelterFlow｜ツール設定</title>
+  <link rel="stylesheet" href="css/style.css?v=20261012b">
+  <style>
+    /* 合言葉の入力（設定画面の入場確認） */
+    .gate {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 1rem 2rem;
+    }
+    .gate label { font-size: 1.6rem; }
+    .gate-row { display: flex; gap: 0.6rem; align-items: center; margin-top: 0.8rem; }
+    .gate input {
+      width: 18rem;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid #ccc;
+      border-radius: 0.4rem;
+      font-size: 1.4rem;
+    }
+    .gate-open { background: #333; }
+    .gate-msg { min-height: 1.6rem; margin: 0.8rem 0 0; font-size: 1.2rem; color: #a33; }
+  </style>
+</head>
+<body class="screen">
+  <header class="sub-header">
+    <a href="index.html" class="back-button">メニューへ</a>
+  </header>
+
+  <!-- 合言葉の入力（WebアプリURLを保存済みの端末でのみ表示） -->
+  <main id="gate" class="gate" hidden>
+    <form id="gate-form">
+      <label for="pin">設定を開くには、合言葉を入力してください</label>
+      <div class="gate-row">
+        <input id="pin" type="password" autocomplete="off">
+        <button class="settings-button gate-open" type="submit">開く</button>
+      </div>
+      <p id="gate-msg" class="gate-msg" role="alert"></p>
+    </form>
+  </main>
+
+  <main id="settings" class="settings-screen" hidden>
+    <h2>Apps Script の WebアプリURL・受付キー設定とデータ更新</h2>
+
+    <div class="url-group">
+      <input type="url" id="sheetUrlInput" autocomplete="off"
+             placeholder="例）https://script.google.com/macros/s/......../exec">
+      <button id="saveUrlButton" class="settings-button" type="button">保存</button>
+    </div>
+
+    <div class="url-group">
+      <input type="password" id="receptionKeyInput" autocomplete="off"
+             placeholder="受付キー（受付端末のみ。ダッシュボード端末は空欄のまま）">
+      <button id="saveKeyButton" class="settings-button" type="button">保存</button>
+    </div>
+
+    <button id="refresh-mapping" class="settings-button" type="button">名簿データを更新</button>
+    <div id="settings-result" class="settings-result"></div>
+  </main>
+
+  <script src="js/common.js?v=20261012b"></script>
+  <script>
+    const gate = document.getElementById('gate');
+    const settings = document.getElementById('settings');
+    const pinInput = document.getElementById('pin');
+    const gateMsg = document.getElementById('gate-msg');
+    const urlInput = document.getElementById('sheetUrlInput');
+    const keyInput = document.getElementById('receptionKeyInput');
+    const result = document.getElementById('settings-result');
+
+    // 設定を表示する
+    function openSettings(){
+      gate.hidden = true;
+      settings.hidden = false;
+      urlInput.value = getApiUrl();
+      keyInput.value = localStorage.getItem('receptionKey') || '';
+      const n = Object.keys(loadCachedMapping() || {}).length;
+      if (n) result.textContent = `端末に保存済みの名簿：${n}件`;
+    }
+
+    // 「戻る」で戻ってきたときも、前の画面が復元されないよう、読み込み直して合言葉を聞く
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+    // 開くたびに合言葉を確認する。WebアプリURLが未保存の端末（初回設定）は、
+    // 確認先が無いので、そのまま開く。
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!getApiUrl()) return openSettings();
+      gate.hidden = false;
+      pinInput.focus();
+    });
+
+    // 合言葉の確認（Apps Script側の SETTINGS_PIN と照合する）
+    document.getElementById('gate-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = pinInput.value.trim();
+      if (!pin) return;
+      gateMsg.textContent = '確認しています...';
+      let msg;
+      try {
+        const res = await jsonp({ op:'settings_auth', pin });
+        if (res && res.ok) return openSettings();
+        const err = res && res.error;
+        msg = err === 'bad_pin'     ? '合言葉が違います'
+            : err === 'locked'      ? '合言葉をまちがえたため、しばらくロックされています。5分ほどたってから、もう一度お試しください'
+            : err === 'pin_not_set' ? '合言葉が未設定です。Apps Scriptの「スクリプト プロパティ」に SETTINGS_PIN を設定してください'
+            : err === 'unknown op'  ? 'Apps Scriptが最新ではありません。新しいバージョンでデプロイしてください'
+            : '確認できません。時間をおいて、もう一度お試しください';
+      } catch(_) {
+        msg = '接続できません。通信とWebアプリのURLを確認してください';
+      }
+      gateMsg.textContent = msg;
+      pinInput.value = '';
+      pinInput.focus();
+    });
+
+    // WebアプリURL（/exec）のみ受け付ける
+    document.getElementById('saveUrlButton').addEventListener('click', () => {
+      const url = urlInput.value.trim();
+      if (!url) return alert('URLを入力してください');
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?|$)/.test(url)) {
+        return alert('Apps Script の「ウェブアプリURL（…/exec）」を保存してください。\nスプレッドシート編集URLでは動きません。');
+      }
+      localStorage.setItem('spreadsheetURL', url);
+      alert('WebアプリURLを保存しました。');
+    });
+
+    // 受付キー（空欄で保存すると、削除）
+    document.getElementById('saveKeyButton').addEventListener('click', () => {
+      const key = keyInput.value.trim();
+      if (key) localStorage.setItem('receptionKey', key);
+      else localStorage.removeItem('receptionKey');
+      alert(key ? '受付キーを保存しました。' : '受付キーを削除しました。');
+    });
+
+    // 名簿（EvacueeList）をAPIから取得して、この端末に保存する
+    document.getElementById('refresh-mapping').addEventListener('click', async () => {
+      if (!getApiUrl()) return alert('先にWebアプリURL（…/exec）を保存してください');
+      result.textContent = '更新しています...';
+      try {
+        const count = await refreshMapping();
+        result.textContent = `名簿を更新しました（${count}件）`;
+      } catch (e) {
+        console.error(e);
+        result.textContent = '';
+        if (e && e.message === 'bad_key') return alert('受付キーが違います。受付キーを確認して、保存してください。');
+        alert('更新に失敗しました。\n・保存URLが /exec のWebアプリURLか\n・公開設定が「全員」に開放されているか\n・（必要なら）再デプロイしてURLが有効か\nを確認してください。');
+      }
+    });
+  </script>
+</body>
+</html>
