@@ -178,10 +178,10 @@ body.top {
   font-weight: bold;
   color: #555;
 }
-.person-state.state-in   { color: #1b7f3b; }
-.person-state.state-out  { color: #b36b00; }
-.person-state.state-left { color: #a33; }
-.person-state.state-none { color: #b36b00; }
+.person-state.state-in   { color: #2c7d4b; }
+.person-state.state-out  { color: #3a6fb8; }
+.person-state.state-left { color: #b84a46; }
+.person-state.state-none { color: #1f66c9; }
 .person-photo {
   display: block;
   width: 100%;
@@ -220,12 +220,14 @@ body.food-and-beverages .person-photo { height: 7.5rem; margin-bottom: 0.8rem; }
 .entry-btn.is-third { margin-left: 1.6rem; }
 .entry-label { font-size: 2.2rem; font-weight: bold; line-height: 1; }
 .entry-desc  { font-size: 0.95rem; line-height: 1.25; text-align: center; }
-.btn-out    { background: rgb(175, 76, 76); }
-.btn-return { background: rgb(45, 45, 171); }
-.btn-return.is-missed { background: rgb(96, 96, 140); }
+.btn-out    { background: #4e83cf; }   /* 少し薄めの青 */
+.btn-return { background: #38935a; }   /* 少し薄めの緑 */
+.btn-return.is-missed { background: #6a8a75; }   /* 灰色寄りの緑 */
 .btn-return.is-missed .entry-desc b { font-size: 1.25rem; }
-.btn-leave  { background: #555; }
-.btn-enter  { background: #28a745; }
+.btn-leave  { background: #cf5a55; }   /* 少し薄めの赤 */
+.btn-enter  { background: #1f66c9; }   /* 入所・再入所：青 */
+.entry-btn[hidden] { display: none; }
+.entry-btn.is-third.is-single { margin-left: 0; }   /* 入所だけのとき：全幅 */
 /* 押せないボタン＝現在の状態 */
 .entry-btn:disabled { background: #bbb; color: #eee; }
 .entry-btn.is-current::after {

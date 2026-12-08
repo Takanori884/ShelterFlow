@@ -7,7 +7,7 @@ const ENTRY_UI = {
   in: { out: true, ret: true, missed: true, third: "leave" },   // 在所で押す帰所＝外出漏れ
   out: { out: false, ret: true, third: "leave", current: "out" },
   left: { out: false, ret: false, third: "reenter" },
-  none: { out: false, ret: false, third: "enter" },
+  none: { out: false, ret: false, third: "enter", single: true },   // 記録がない人：入所のボタンだけ
 };
 // 右端のボタン（状態により 退所／再入所／入所 に変わる）
 const THIRD = {
@@ -62,12 +62,13 @@ function renderButtons(state) {
     third = THIRD[ui.third];
   outBtn.disabled = !ui.out;
   returnBtn.disabled = !ui.ret;
+  outBtn.hidden = returnBtn.hidden = !!ui.single;
   outBtn.classList.toggle("is-current", ui.current === "out");
   returnBtn.classList.toggle("is-missed", !!ui.missed);
   returnBtn.querySelector(".entry-desc").innerHTML = ui.missed ? "<b>（外出漏れ）</b><br>外出の登録を<br>忘れていた" : "戻ってきた";
 
   thirdBtn.dataset.action = third.action;
-  thirdBtn.className = `entry-btn is-third ${third.cls}`;
+  thirdBtn.className = `entry-btn is-third ${third.cls}${ui.single ? " is-single" : ""}`;
   thirdBtn.querySelector(".entry-label").textContent = third.label;
   thirdBtn.querySelector(".entry-desc").innerHTML = third.desc;
   thirdBtn.disabled = false;
