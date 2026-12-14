@@ -98,22 +98,28 @@ async function onDetect(qr) {
   pauseScan();
   resetInactivityTimer();
 
-  const { name, photo } = fetchPerson(qr);
-  if (!name) {
-    flashPrompt("未登録のコードです", 1500);
-    startCooldown(qr, 1500);
-    resumeScan();
-    return;
-  }
-
   currentQr = qr;
-  currentName = name;
-  showPerson(name, photo);
+  currentName = "";
   box.hidden = true;
-  setPrompt("状態を確認しています...");
+  setPrompt("読み取りました。確認しています...");
   try {
     const res = await jsonpRetry({ op: "entry_status", qr }, 2);
+    if (res && res.error === "unregistered") {
+      currentQr = "";
+      flashPrompt("未登録のコードです", 1500);
+      startCooldown(qr, 1500);
+      resumeScan();
+      return;
+    }
+    if (res && res.error === "bad_key") {
+      beepError();
+      setPrompt("受付キーが違います。設定を確認してください");
+      setTimeout(resetToScan, 2500);
+      return;
+    }
     if (!res || !res.ok) throw new Error("status failed");
+    currentName = res.name;
+    showPerson(res.name, res.photo);
     renderButtons(res.state);
     startIdle();
   } catch (e) {

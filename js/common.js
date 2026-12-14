@@ -1,5 +1,5 @@
 // js/common.js
-// 全画面共通：API通信（JSONP）・画面の消灯防止・効果音・名簿・カメラ（QR読取）・案内文・タイマー
+// 全画面共通：API通信（JSONP）・画面の消灯防止・効果音・カメラ（QR読取）・案内文・タイマー
 
 // ====== API ======
 function getApiUrl(){ return localStorage.getItem('spreadsheetURL') || ''; }
@@ -72,30 +72,9 @@ function beepPress(){ playBeep('sound/beep1.mp3'); }       // ボタン押下時
 function beepOK(){    playBeep('sound/beep2.mp3'); }       // 記録完了時
 function beepError(){ playBeep('sound/beep-error.mp3'); }  // エラー時
 
-// ====== 名簿（QR → { name, photo }）：端末に保存して使う ======
-let mapping = {};
+// 以前の版が端末に保存していた名簿（氏名）を消す。名簿は、QR読取のたびにサーバーから受け取る。
+localStorage.removeItem('mapping');
 
-function loadCachedMapping(){
-  try { return JSON.parse(localStorage.getItem('mapping') || 'null'); } catch(_) { return null; }
-}
-// APIから名簿を取得して端末に保存。件数を返す
-async function refreshMapping(){
-  const data = await jsonp({ op:'mapping', _: Date.now() });
-  if (!data || typeof data !== 'object' || data.ok === false) throw new Error((data && data.error) || 'mapping failed');
-  mapping = data;
-  localStorage.setItem('mapping', JSON.stringify(data));
-  return Object.keys(data).length;
-}
-// 保存済みの名簿があればそれを使い、なければAPIから取得
-async function loadMapping(){
-  const cached = loadCachedMapping();
-  if (cached && Object.keys(cached).length){ mapping = cached; return; }
-  await refreshMapping();
-}
-function fetchPerson(qr){
-  const v = mapping[qr];
-  return v ? { name: v.name || '', photo: v.photo || '' } : { name:'', photo:'' };
-}
 function normalizeDrive(u){
   const m = String(u||'').match(/(?:id=|\/d\/)([a-zA-Z0-9_-]+)/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w512` : u;
@@ -186,20 +165,13 @@ function scanLoop(){
   requestAnimationFrame(scanLoop);
 }
 
-// 画面の初期化：名簿読込 → カメラ起動 → QR検出時に onDetect(qr) を呼ぶ
+// 画面の初期化：カメラ起動 → QR検出時に onDetect(qr) を呼ぶ
 async function startScanner(onDetect){
   if (!getApiUrl()){
     alert("設定 → Apps Script の『ウェブアプリURL（…/exec）』を先に保存してください。");
   }
   detectHandler = onDetect;
   showScanPrompt();
-
-  try {
-    await loadMapping();
-  } catch(e){
-    console.error('名簿の読み込みに失敗', e);
-    setPrompt(e.message === 'bad_key' ? '受付キーが違います。設定を確認してください' : '名簿を読み込めません。設定を確認してください');
-  }
 
   try {
     videoElem = document.getElementById('video');

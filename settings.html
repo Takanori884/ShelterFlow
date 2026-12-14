@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ShelterFlow｜ツール設定</title>
-  <link rel="stylesheet" href="css/style.css?v=20261208a">
+  <link rel="stylesheet" href="css/style.css?v=20261214a">
   <style>
     /* 合言葉の入力（設定画面の入場確認） */
     .gate {
@@ -59,11 +59,9 @@
       <button id="saveKeyButton" class="settings-button" type="button">保存</button>
     </div>
 
-    <button id="refresh-mapping" class="settings-button" type="button">名簿データを更新</button>
-    <div id="settings-result" class="settings-result"></div>
   </main>
 
-  <script src="js/common.js?v=20261012b"></script>
+  <script src="js/common.js?v=20261214a"></script>
   <script>
     const gate = document.getElementById('gate');
     const settings = document.getElementById('settings');
@@ -71,7 +69,6 @@
     const gateMsg = document.getElementById('gate-msg');
     const urlInput = document.getElementById('sheetUrlInput');
     const keyInput = document.getElementById('receptionKeyInput');
-    const result = document.getElementById('settings-result');
 
     // 設定を表示する
     function openSettings(){
@@ -79,8 +76,6 @@
       settings.hidden = false;
       urlInput.value = getApiUrl();
       keyInput.value = localStorage.getItem('receptionKey') || '';
-      const n = Object.keys(loadCachedMapping() || {}).length;
-      if (n) result.textContent = `端末に保存済みの名簿：${n}件`;
     }
 
     // 「戻る」で戻ってきたときも、前の画面が復元されないよう、読み込み直して合言葉を聞く
@@ -135,21 +130,6 @@
       if (key) localStorage.setItem('receptionKey', key);
       else localStorage.removeItem('receptionKey');
       alert(key ? '受付キーを保存しました。' : '受付キーを削除しました。');
-    });
-
-    // 名簿（EvacueeList）をAPIから取得して、この端末に保存する
-    document.getElementById('refresh-mapping').addEventListener('click', async () => {
-      if (!getApiUrl()) return alert('先にWebアプリURL（…/exec）を保存してください');
-      result.textContent = '更新しています...';
-      try {
-        const count = await refreshMapping();
-        result.textContent = `名簿を更新しました（${count}件）`;
-      } catch (e) {
-        console.error(e);
-        result.textContent = '';
-        if (e && e.message === 'bad_key') return alert('受付キーが違います。受付キーを確認して、保存してください。');
-        alert('更新に失敗しました。\n・保存URLが /exec のWebアプリURLか\n・公開設定が「全員」に開放されているか\n・（必要なら）再デプロイしてURLが有効か\nを確認してください。');
-      }
     });
   </script>
 </body>

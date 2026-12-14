@@ -105,31 +105,33 @@ function showEntryState(){
 
 async function onDetect(qr){
   if (qr === currentQr || inCooldown(qr)) return;   // 同じ人の連続検出は無視
-  const { name, photo } = fetchPerson(qr);
-  if (!name){
-    beepError();
-    flashPrompt('未登録のコードです', 1500);
-    startCooldown(qr, 1500);
-    return;
-  }
-
   // 新しい人に切り替え（選択中だった内容は破棄）
   beepScan();
   resetInactivityTimer();
   currentQr = qr; entryState = null; limits = null; received = {};
   clearSelections();
   buildPills();
-  showPerson(name, photo);
+  showPerson('', '');
   showState(null);
   box.hidden = false;
   applyLocks();
-  setPrompt('状況を確認しています...');
+  setPrompt('読み取りました。確認しています...');
   setIdle(DETECT_IDLE_MS);
 
   try {
     const res = await jsonpRetry({ op:'food_status', qr }, 2);
-    if (!res || !res.ok) throw new Error('status failed');
     if (qr !== currentQr) return;   // 確認中に別の人へ切り替わった
+    if (res && res.error === 'unregistered'){
+      beepError();
+      return resetToScan('未登録のコードです');
+    }
+    if (res && res.error === 'bad_key'){
+      beepError();
+      setPrompt('受付キーが違います。設定を確認してください');
+      return setIdle(2500);
+    }
+    if (!res || !res.ok) throw new Error('status failed');
+    showPerson(res.name, res.photo);
     entryState = res.entry.state;
     limits = res.limits; received = res.received;
     buildPills();
